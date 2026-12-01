@@ -15,6 +15,7 @@ declare_id!("J1kfcoj8b3wLLsmYac6QAcQ8kFynWFqTyrf1MKS8uvXj");
 pub mod escrow {
     use super::*;
 
+    // create escrow
     pub fn create(
         ctx: Context<Create>,
         escrow_id: u64,
@@ -31,5 +32,10 @@ pub mod escrow {
             fee_bps,
             deadline,
         )
+    }
+
+    // deposit func
+    pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        instructions::deposit::handle_deposit(ctx, amount)
     }
 }

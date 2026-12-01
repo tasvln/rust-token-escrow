@@ -24,3 +24,12 @@ pub enum EscrowState {
     Settled,
     Refundable,
 }
+
+#[account]
+#[derive(InitSpace)]
+pub struct DepositRecord {
+    pub escrow: Pubkey,    // which escrow this belongs to
+    pub depositor: Pubkey, // whose receipt it is
+    pub amount: u64,       // total they've put in
+    pub bump: u8,
+}
