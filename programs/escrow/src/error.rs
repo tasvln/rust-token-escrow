@@ -8,4 +8,10 @@ pub enum EscrowError {
         "Arithmetic overflow - Number outside the range that a fixed-size data type or register"
     )]
     Overflow,
+    #[msg("Amount must be greater than zero")]
+    ZeroAmount,
+    #[msg("Escrow is not open")]
+    NotOpen,
+    #[msg("Signer is not the referee")]
+    NotReferee,
 }

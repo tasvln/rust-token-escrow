@@ -55,6 +55,8 @@ pub struct Deposit<'info> {
 }
 
 pub fn handle_deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+    require!(amount > 0, EscrowError::ZeroAmount);
+
     // move the token from the depositor (account) to the vault
     let cpi_accounts = TransferChecked {
         from: ctx.accounts.depositor_token_account.to_account_info(),
