@@ -29,7 +29,7 @@ pub fn setup() -> Setup {
 // Terms of the Test Escrow (One Escrow)
 pub struct Terms {
     pub escrow_id: u64,
-    pub referee: Pubkey,
+    pub referee: Keypair,
     pub fee_recipient: Pubkey,
     pub fee_bps: u16,
     pub deadline: i64,
@@ -39,7 +39,7 @@ impl Terms {
     pub fn valid() -> Self {
         Terms {
             escrow_id: 1,
-            referee: Keypair::new().pubkey(),
+            referee: Keypair::new(),
             fee_recipient: Keypair::new().pubkey(),
             fee_bps: 250,
             deadline: 1_900_000_000,
@@ -87,7 +87,7 @@ pub fn create_escrow(s: &mut Setup, t: &Terms) -> TransactionResult {
         })
         .args(escrow::instruction::Create {
             escrow_id: t.escrow_id,
-            referee: t.referee,
+            referee: t.referee.pubkey(),
             fee_recipient: t.fee_recipient,
             fee_bps: t.fee_bps,
             deadline: t.deadline,

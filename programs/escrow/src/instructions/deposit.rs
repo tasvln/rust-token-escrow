@@ -5,7 +5,7 @@ use anchor_spl::token_interface::{
 
 use crate::constants::{DEPOSIT_SEED, ESCROW_SEED, VAULT_SEED};
 use crate::error::EscrowError;
-use crate::state::{DepositRecord, Escrow};
+use crate::state::{DepositRecord, Escrow, EscrowState};
 
 #[derive(Accounts)]
 pub struct Deposit<'info> {
@@ -56,6 +56,10 @@ pub struct Deposit<'info> {
 
 pub fn handle_deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
     require!(amount > 0, EscrowError::ZeroAmount);
+    require!(
+        ctx.accounts.escrow.state == EscrowState::Open,
+        EscrowError::NotOpen
+    );
 
     // move the token from the depositor (account) to the vault
     let cpi_accounts = TransferChecked {

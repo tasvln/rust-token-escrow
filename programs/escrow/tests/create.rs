@@ -15,7 +15,7 @@ fn create_stores_the_terms() {
     let escrow: Escrow = s.ctx.get_account(&escrow_pda).unwrap();
     assert_eq!(escrow.creator, s.creator.pubkey());
     assert_eq!(escrow.mint, s.mint);
-    assert_eq!(escrow.referee, terms.referee);
+    assert_eq!(escrow.referee, terms.referee.pubkey());
     assert_eq!(escrow.fee_recipient, terms.fee_recipient);
     assert_eq!(escrow.fee_bps, terms.fee_bps);
     assert_eq!(escrow.deadline, terms.deadline);

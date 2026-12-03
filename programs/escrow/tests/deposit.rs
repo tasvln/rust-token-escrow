@@ -72,3 +72,16 @@ fn reject_zero_amount() {
 
     deposit(&mut s, terms.escrow_id, &alice, 0).assert_anchor_error("ZeroAmount");
 }
+
+#[test]
+fn reject_when_deposit_is_locked() {
+    let mut s = setup();
+    let terms = Terms::valid();
+
+    create_escrow(&mut s, &terms).assert_success();
+    let alice = new_depositor(&mut s, 1_000);
+
+    lock(&mut s, terms.escrow_id, &terms.referee).assert_success();
+
+    deposit(&mut s, terms.escrow_id, &alice, 100).assert_anchor_error("NotOpen");
+}

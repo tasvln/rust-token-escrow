@@ -38,4 +38,8 @@ pub mod escrow {
     pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         instructions::deposit::handle_deposit(ctx, amount)
     }
+
+    pub fn lock(ctx: Context<Lock>) -> Result<()> {
+        instructions::lock::handle_lock(ctx)
+    }
 }
