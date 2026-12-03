@@ -2,16 +2,22 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum EscrowError {
-    #[msg("Fee exceeds the maximum allowed")]
+    #[msg("ERROR: Fee exceeds the maximum allowed")]
     FeeTooHigh,
     #[msg(
-        "Arithmetic overflow - Number outside the range that a fixed-size data type or register"
+        "ERROR: Arithmetic overflow - Number outside the range that a fixed-size data type or register"
     )]
     Overflow,
-    #[msg("Amount must be greater than zero")]
+    #[msg("ERROR: Amount must be greater than zero")]
     ZeroAmount,
-    #[msg("Escrow is not open")]
+    #[msg("ERROR: Escrow is not open")]
     NotOpen,
-    #[msg("Signer is not the referee")]
+    #[msg("ERROR: Signer is not the referee")]
     NotReferee,
+    #[msg("ERROR: Deposit deadline must be in the future")]
+    DeadlineNotInFuture,
+    #[msg("ERROR: Settle deadline must be after the deposit deadline")]
+    DeadlinesOutOfOrder,
+    #[msg("ERROR: Settle deadline is further away than the maximum allowed")]
+    DeadlineTooFar,
 }

@@ -9,7 +9,8 @@ pub struct Escrow {
     pub mint: Pubkey,
     pub fee_recipient: Pubkey,
     pub fee_bps: u16,
-    pub deadline: i64,
+    pub deposit_deadline: i64, // deposits close at this unix time
+    pub settle_deadline: i64,  // referee's last chance; refunds open after this
     pub total_deposited: u64,
     pub allocated: u64, // how much the referee has promised out so far
     pub deposit_count: u32,

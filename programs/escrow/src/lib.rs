@@ -22,7 +22,8 @@ pub mod escrow {
         referee: Pubkey,
         fee_recipient: Pubkey,
         fee_bps: u16,
-        deadline: i64,
+        deposit_deadline: i64,
+        settle_deadline: i64,
     ) -> Result<()> {
         instructions::create::handle_create(
             ctx,
@@ -30,7 +31,8 @@ pub mod escrow {
             referee,
             fee_recipient,
             fee_bps,
-            deadline,
+            deposit_deadline,
+            settle_deadline,
         )
     }
 

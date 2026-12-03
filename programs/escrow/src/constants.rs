@@ -11,3 +11,7 @@ pub const DEPOSIT_SEED: &[u8] = b"deposit";
 
 #[constant]
 pub const MAX_FEE_BPS: u16 = 1_000; // 10%
+
+// 90 days from create to settle_deadline
+#[constant]
+pub const MAX_DURATION_SECS: i64 = 90 * 24 * 60 * 60;

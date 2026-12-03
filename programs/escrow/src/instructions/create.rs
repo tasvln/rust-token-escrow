@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
-use crate::constants::{ESCROW_SEED, MAX_FEE_BPS, VAULT_SEED};
+use crate::constants::{ESCROW_SEED, MAX_DURATION_SECS, MAX_FEE_BPS, VAULT_SEED};
 use crate::error::EscrowError;
 use crate::state::{Escrow, EscrowState};
 
@@ -45,8 +45,22 @@ pub fn handle_create(
     referee: Pubkey,
     fee_recipient: Pubkey,
     fee_bps: u16,
-    deadline: i64,
+    deposit_deadline: i64,
+    settle_deadline: i64,
 ) -> Result<()> {
+    let now = Clock::get()?.unix_timestamp;
+    require!(deposit_deadline > now, EscrowError::DeadlineNotInFuture);
+    require!(
+        settle_deadline > deposit_deadline,
+        EscrowError::DeadlinesOutOfOrder
+    );
+    require!(
+        settle_deadline
+            <= now
+                .checked_add(MAX_DURATION_SECS)
+                .ok_or(EscrowError::Overflow)?,
+        EscrowError::DeadlineTooFar
+    );
     require!(fee_bps <= MAX_FEE_BPS, EscrowError::FeeTooHigh);
 
     let escrow = &mut ctx.accounts.escrow;
@@ -57,7 +71,8 @@ pub fn handle_create(
     escrow.mint = ctx.accounts.mint.key();
     escrow.fee_recipient = fee_recipient;
     escrow.fee_bps = fee_bps;
-    escrow.deadline = deadline;
+    escrow.deposit_deadline = deposit_deadline;
+    escrow.settle_deadline = settle_deadline;
     escrow.total_deposited = 0;
     escrow.allocated = 0;
     escrow.deposit_count = 0;

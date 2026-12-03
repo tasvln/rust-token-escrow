@@ -1,3 +1,5 @@
+use anchor_lang::prelude::Clock;
+// solana_sdk::clock::Clock -> swap incase there's an error
 use anchor_lang::system_program;
 use anchor_litesvm::{
     AnchorContext, AnchorLiteSVM, AssertionHelpers, Keypair, Pubkey, Signer, TestHelpers,
@@ -5,11 +7,22 @@ use anchor_litesvm::{
 use escrow::{Escrow, EscrowState, ESCROW_SEED, MAX_FEE_BPS, VAULT_SEED};
 use litesvm_utils::TransactionResult;
 
+// The fake network's "current time" at the start of every test (Jan 2027).
+pub const NOW: i64 = 1_800_000_000;
+pub const DAY: i64 = 86_400;
+
 // Setup an account
 pub struct Setup {
     pub ctx: AnchorContext,
     pub creator: Keypair,
     pub mint: Pubkey,
+}
+
+// set the fake network's clock to this unix time.
+pub fn warp_to(s: &mut Setup, unix_timestamp: i64) {
+    let mut clock = s.ctx.svm.get_sysvar::<Clock>();
+    clock.unix_timestamp = unix_timestamp;
+    s.ctx.svm.set_sysvar::<Clock>(&clock);
 }
 
 pub fn setup() -> Setup {
@@ -23,7 +36,10 @@ pub fn setup() -> Setup {
 
     // make a fake token (like USDC, 6 decimals) with the creator as its mint authority
     let mint = ctx.svm.create_token_mint(&creator, 6).unwrap().pubkey();
-    Setup { ctx, creator, mint }
+    let mut s = Setup { ctx, creator, mint };
+    warp_to(&mut s, NOW);
+
+    s
 }
 
 // Terms of the Test Escrow (One Escrow)
@@ -32,7 +48,8 @@ pub struct Terms {
     pub referee: Keypair,
     pub fee_recipient: Pubkey,
     pub fee_bps: u16,
-    pub deadline: i64,
+    pub deposit_deadline: i64,
+    pub settle_deadline: i64,
 }
 
 impl Terms {
@@ -42,7 +59,8 @@ impl Terms {
             referee: Keypair::new(),
             fee_recipient: Keypair::new().pubkey(),
             fee_bps: 250,
-            deadline: 1_900_000_000,
+            deposit_deadline: NOW + DAY,
+            settle_deadline: NOW + 7 * DAY,
         }
     }
 }
@@ -90,7 +108,8 @@ pub fn create_escrow(s: &mut Setup, t: &Terms) -> TransactionResult {
             referee: t.referee.pubkey(),
             fee_recipient: t.fee_recipient,
             fee_bps: t.fee_bps,
-            deadline: t.deadline,
+            deposit_deadline: t.deposit_deadline,
+            settle_deadline: t.settle_deadline,
         })
         .instruction()
         .unwrap();
