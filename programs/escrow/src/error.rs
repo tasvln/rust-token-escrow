@@ -20,4 +20,8 @@ pub enum EscrowError {
     DeadlinesOutOfOrder,
     #[msg("ERROR: Settle deadline is further away than the maximum allowed")]
     DeadlineTooFar,
+    #[msg("The deposit window has closed")]
+    DepositWindowClosed,
+    #[msg("The settle window has closed")]
+    SettleWindowClosed,
 }

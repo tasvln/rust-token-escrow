@@ -44,3 +44,30 @@ fn locking_twice_is_rejected() {
 
     lock(&mut s, terms.escrow_id, &terms.referee).assert_anchor_error("NotOpen");
 }
+
+// deadline tests
+
+#[test]
+fn reject_once_settle_deadline_arrives() {
+    let mut s = setup();
+    let terms = Terms::valid();
+
+    create_escrow(&mut s, &terms).assert_success();
+
+    warp_to(&mut s, terms.settle_deadline);
+
+    lock(&mut s, terms.escrow_id, &terms.referee).assert_anchor_error("SettleWindowClosed");
+}
+
+#[test]
+fn referee_can_lock_after_deposits_close() {
+    let mut s = setup();
+    let terms = Terms::valid();
+
+    create_escrow(&mut s, &terms).assert_success();
+
+    // deposits closed long ago, but the settle window is still open
+    warp_to(&mut s, terms.settle_deadline - 1);
+
+    lock(&mut s, terms.escrow_id, &terms.referee).assert_success();
+}

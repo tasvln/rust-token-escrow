@@ -85,3 +85,37 @@ fn reject_when_deposit_is_locked() {
 
     deposit(&mut s, terms.escrow_id, &alice, 100).assert_anchor_error("NotOpen");
 }
+
+// deadline test
+// now < deposit_deadline                          deposits allowed
+// deposit_deadline <= now < settle_deadline       referee can lock and settle
+// now >= settle_deadline                          refunds open
+
+#[test]
+fn reject_deposit_when_the_deposit_deadline_arrives() {
+    let mut s = setup();
+    let terms = Terms::valid();
+
+    create_escrow(&mut s, &terms).assert_success();
+
+    let alice = new_depositor(&mut s, 1_000);
+
+    // the deadline second itself counts as closed
+    warp_to(&mut s, terms.deposit_deadline);
+
+    deposit(&mut s, terms.escrow_id, &alice, 100).assert_anchor_error("DepositWindowClosed");
+}
+
+#[test]
+fn accept_deposit_a_second_before_the_deadline() {
+    let mut s = setup();
+    let terms = Terms::valid();
+
+    create_escrow(&mut s, &terms).assert_success();
+
+    let alice = new_depositor(&mut s, 1_000);
+
+    warp_to(&mut s, terms.deposit_deadline - 1);
+
+    deposit(&mut s, terms.escrow_id, &alice, 100).assert_success();
+}

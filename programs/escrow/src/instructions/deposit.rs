@@ -61,6 +61,12 @@ pub fn handle_deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         EscrowError::NotOpen
     );
 
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now < ctx.accounts.escrow.deposit_deadline,
+        EscrowError::DepositWindowClosed
+    );
+
     // move the token from the depositor (account) to the vault
     let cpi_accounts = TransferChecked {
         from: ctx.accounts.depositor_token_account.to_account_info(),

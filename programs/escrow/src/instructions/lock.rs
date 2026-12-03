@@ -22,6 +22,13 @@ pub fn handle_lock(ctx: Context<Lock>) -> Result<()> {
     let escrow = &mut ctx.accounts.escrow;
     require!(escrow.state == EscrowState::Open, EscrowError::NotOpen);
 
+    // The referee can lock any time before settle_deadline, which is what referee_can_lock_after_deposits_close protects
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now < escrow.settle_deadline,
+        EscrowError::SettleWindowClosed
+    );
+
     escrow.state = EscrowState::Locked;
 
     Ok(())
