@@ -1,9 +1,10 @@
-use anchor_litesvm::{Keypair, Pubkey, Signer};
+use anchor_litesvm::{Keypair, Pubkey, Signer, TestHelpers};
 
 use super::create::{create_escrow, Setup, Terms};
-use super::deposit::{deposit, new_depositor};
+use super::deposit::{deposit, new_depositor, Depositor};
 use super::lock::lock;
 use super::payout::set_payout;
+use super::settle::settle;
 
 pub const USER_ONE_IN: u64 = 600;
 pub const USER_TWO_IN: u64 = 400;
@@ -33,15 +34,61 @@ pub fn locked_pool(s: &mut Setup) -> Terms {
     terms
 }
 
-// Set one payout per amount, each to a brand-new recipient. Returns the recipients.
-pub fn allocate(s: &mut Setup, terms: &Terms, amounts: &[u64]) -> Vec<Pubkey> {
-    let mut recipients = Vec::new();
+// A recipient: a wallet with an empty token account, ready to receive a claim.
+pub fn new_winner(s: &mut Setup) -> Depositor {
+    let wallet = s.ctx.svm.create_funded_account(10_000_000_000).unwrap();
+
+    let token_account = s
+        .ctx
+        .svm
+        .create_associated_token_account(&s.mint, &wallet)
+        .unwrap();
+
+    // Depositor is just "a wallet plus a token account," so it works for winners too
+    Depositor {
+        wallet,
+        token_account,
+    }
+}
+
+// Set one payout per amount, each to a brand-new winner. Returns the winners.
+pub fn allocate(s: &mut Setup, terms: &Terms, amounts: &[u64]) -> Vec<Depositor> {
+    let mut winners = Vec::new();
 
     for &amount in amounts {
-        let who = Keypair::new().pubkey();
-        set_payout(s, terms.escrow_id, &terms.referee, &who, amount).assert_success();
-        recipients.push(who);
+        let winner = new_winner(s);
+        set_payout(
+            s,
+            terms.escrow_id,
+            &terms.referee,
+            &winner.wallet.pubkey(),
+            amount,
+        )
+        .assert_success();
+        winners.push(winner);
     }
 
-    recipients
+    winners
+}
+
+// A pool that has gone all the way through settle: payouts exist, claims are open.
+pub struct SettledPool {
+    pub terms: Terms,
+    pub winners: Vec<Depositor>,
+    pub amounts: Vec<u64>, // amounts[i] is what winners[i] is owed
+}
+
+pub fn settled_pool(s: &mut Setup) -> SettledPool {
+    let terms = locked_pool(s);
+    let max = max_payouts(POOL, terms.fee_bps);
+    let amounts = vec![max / 2, max - max / 2];
+    let winners = allocate(s, &terms, &amounts);
+
+    settle(s, terms.escrow_id, &terms.referee).assert_success();
+
+    SettledPool {
+        terms,
+        winners,
+        amounts,
+    }
 }

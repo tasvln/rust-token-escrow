@@ -55,4 +55,9 @@ pub mod escrow {
     pub fn settle(ctx: Context<Settle>) -> Result<()> {
         instructions::settle::handle_settle(ctx)
     }
+
+    // claim
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        instructions::claim::handle_claim(ctx)
+    }
 }
