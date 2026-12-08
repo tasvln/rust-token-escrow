@@ -44,4 +44,8 @@ pub mod escrow {
     pub fn lock(ctx: Context<Lock>) -> Result<()> {
         instructions::lock::handle_lock(ctx)
     }
+
+    pub fn set_payout(ctx: Context<SetPayout>, recipient: Pubkey, amount: u64) -> Result<()> {
+        instructions::payout::handle_set_payout(ctx, recipient, amount)
+    }
 }

@@ -1,12 +1,12 @@
 use anchor_litesvm::{Keypair, Signer};
 use litesvm_utils::TransactionResult;
 
-use super::create::{escrow_address, Setup};
+use super::create::{escrow_address, fund, Setup};
 
 // `signer` is a parameter so a test can try locking as someone who is NOT the referee
 pub fn lock(s: &mut Setup, escrow_id: u64, signer: &Keypair) -> TransactionResult {
     // a new wallet with 0 SOL -> for the transaction fee
-    s.ctx.airdrop(&signer.pubkey(), 1_000_000_000).unwrap();
+    fund(s, &signer.pubkey(), 1_000_000_000);
 
     let escrow = escrow_address(s, escrow_id);
 

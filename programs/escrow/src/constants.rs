@@ -10,6 +10,9 @@ pub const VAULT_SEED: &[u8] = b"vault";
 pub const DEPOSIT_SEED: &[u8] = b"deposit";
 
 #[constant]
+pub const PAYOUT_SEED: &[u8] = b"payout";
+
+#[constant]
 pub const MAX_FEE_BPS: u16 = 1_000; // 10%
 
 // 90 days from create to settle_deadline

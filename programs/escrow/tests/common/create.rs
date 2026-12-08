@@ -118,3 +118,10 @@ pub fn create_escrow(s: &mut Setup, t: &Terms) -> TransactionResult {
     // returns a result
     s.ctx.execute_instruction(ix, &[&s.creator]).unwrap()
 }
+
+// Give a wallet SOL for fees and rent. Expiring the blockhash afterwards stops LiteSVM
+// from treating two identical airdrops (or transactions) as duplicates.
+pub fn fund(s: &mut Setup, who: &Pubkey, lamports: u64) {
+    s.ctx.airdrop(who, lamports).unwrap();
+    s.ctx.svm.expire_blockhash();
+}

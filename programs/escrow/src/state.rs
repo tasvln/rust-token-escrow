@@ -1,5 +1,17 @@
 use anchor_lang::prelude::*;
 
+// u128 is a much bigger number type.
+// Multiplying two large u64 values could overflow,
+// so we do the multiplication in the bigger type and shrink back at the end.
+// The result always fits, since fee_bps is capped at 10%.
+// It rounds down, and any leftover dust stays with the pool
+impl Escrow {
+    // The fee taken from the pool: total * fee_bps / 10_000, rounded down.
+    pub fn fee_amount(&self) -> u64 {
+        (self.total_deposited as u128 * self.fee_bps as u128 / 10_000) as u64
+    }
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct Escrow {
@@ -32,5 +44,14 @@ pub struct DepositRecord {
     pub escrow: Pubkey,    // which escrow this belongs to
     pub depositor: Pubkey, // whose receipt it is
     pub amount: u64,       // total they've put in
+    pub bump: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct PayoutRecord {
+    pub escrow: Pubkey,    // which escrow owes this
+    pub recipient: Pubkey, // who is owed
+    pub amount: u64,
     pub bump: u8,
 }

@@ -3,7 +3,9 @@
 mod create;
 mod deposit;
 mod lock;
+mod payout;
 
 pub use create::*;
 pub use deposit::*;
 pub use lock::*;
+pub use payout::*;
