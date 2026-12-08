@@ -1,17 +1,14 @@
 use anchor_lang::prelude::*;
 
-// u128 is a much bigger number type.
-// Multiplying two large u64 values could overflow,
-// so we do the multiplication in the bigger type and shrink back at the end.
-// The result always fits, since fee_bps is capped at 10%.
-// It rounds down, and any leftover dust stays with the pool
-impl Escrow {
-    // The fee taken from the pool: total * fee_bps / 10_000, rounded down.
-    pub fn fee_amount(&self) -> u64 {
-        (self.total_deposited as u128 * self.fee_bps as u128 / 10_000) as u64
-    }
-}
+use crate::error::EscrowError;
 
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace)]
+pub enum EscrowState {
+    Open,
+    Locked,
+    Settled,
+    Refundable,
+}
 #[account]
 #[derive(InitSpace)]
 pub struct Escrow {
@@ -30,12 +27,23 @@ pub struct Escrow {
     pub bump: u8,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace)]
-pub enum EscrowState {
-    Open,
-    Locked,
-    Settled,
-    Refundable,
+// u128 is a much bigger number type.
+// Multiplying two large u64 values could overflow,
+// so we do the multiplication in the bigger type and shrink back at the end.
+// The result always fits, since fee_bps is capped at 10%.
+// It rounds down, and any leftover dust stays with the pool
+impl Escrow {
+    // The fee taken from the pool: total * fee_bps / 10_000, rounded down.
+    pub fn fee_amount(&self) -> u64 {
+        (self.total_deposited as u128 * self.fee_bps as u128 / 10_000) as u64
+    }
+
+    // What can be paid out to winners: the pool minus the fee.
+    pub fn distributable(&self) -> Result<u64> {
+        self.total_deposited
+            .checked_sub(self.fee_amount())
+            .ok_or_else(|| error!(EscrowError::Overflow))
+    }
 }
 
 #[account]

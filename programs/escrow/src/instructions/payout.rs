@@ -55,13 +55,12 @@ pub fn handle_set_payout(ctx: Context<SetPayout>, recipient: Pubkey, amount: u64
         .checked_add(amount)
         .ok_or(EscrowError::Overflow)?;
 
-    let max_payouts = escrow
-        .total_deposited
-        .checked_sub(escrow.fee_amount())
-        .ok_or(EscrowError::Overflow)?;
-
     // check if payout is more than what's in the pool
-    require!(new_allocated <= max_payouts, EscrowError::PayoutsExceedPool);
+    require!(
+        new_allocated <= escrow.distributable()?,
+        EscrowError::PayoutsExceedPool
+    );
+
     escrow.allocated = new_allocated;
 
     let payout = &mut ctx.accounts.payout;

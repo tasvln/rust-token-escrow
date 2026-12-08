@@ -3,34 +3,6 @@ use anchor_litesvm::{Keypair, Signer};
 use common::*;
 use escrow::{Escrow, PayoutRecord};
 
-const USER_ONE_IN: u64 = 600;
-const USER_TWO_IN: u64 = 400;
-
-const POOL: u64 = USER_ONE_IN + USER_TWO_IN;
-
-// The most the referee can pay out ->
-// the pool minus the fee (fee = pool * bps / 10_000).
-fn max_payouts(pool: u64, fee_bps: u16) -> u64 {
-    pool - pool * fee_bps as u64 / 10_000
-}
-
-// An escrow with POOL tokens in it, locked and ready for payouts.
-fn locked_pool(s: &mut Setup) -> Terms {
-    let terms = Terms::valid();
-
-    create_escrow(s, &terms).assert_success();
-
-    let alice = new_depositor(s, USER_ONE_IN);
-    let bob = new_depositor(s, USER_TWO_IN);
-
-    deposit(s, terms.escrow_id, &alice, USER_ONE_IN).assert_success();
-    deposit(s, terms.escrow_id, &bob, USER_TWO_IN).assert_success();
-
-    lock(s, terms.escrow_id, &terms.referee).assert_success();
-
-    terms
-}
-
 #[test]
 fn set_payout_records_the_payout() {
     let mut s = setup();

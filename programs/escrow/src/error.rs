@@ -28,4 +28,6 @@ pub enum EscrowError {
     NotLocked,
     #[msg("ERROR: Payouts would exceed the pool minus the fee")]
     PayoutsExceedPool,
+    #[msg("ERROR: Every token must be allocated before settling")]
+    PayoutsIncomplete,
 }
