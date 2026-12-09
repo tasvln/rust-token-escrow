@@ -24,6 +24,7 @@ pub struct Escrow {
     pub allocated: u64, // how much the referee has promised out so far
     pub deposit_count: u32,
     pub state: EscrowState,
+    pub fee_claimed: bool,
     pub bump: u8,
 }
 

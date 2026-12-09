@@ -32,4 +32,6 @@ pub enum EscrowError {
     PayoutsIncomplete,
     #[msg("Escrow has not been settled yet")]
     NotSettled,
+    #[msg("The fee has already been claimed")]
+    FeeAlreadyClaimed,
 }

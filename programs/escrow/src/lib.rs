@@ -60,4 +60,9 @@ pub mod escrow {
     pub fn claim(ctx: Context<Claim>) -> Result<()> {
         instructions::claim::handle_claim(ctx)
     }
+
+    // claim fee
+    pub fn claim_fee(ctx: Context<ClaimFee>) -> Result<()> {
+        instructions::fee::handle_claim_fee(ctx)
+    }
 }

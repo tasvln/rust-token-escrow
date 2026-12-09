@@ -77,6 +77,7 @@ pub fn handle_create(
     escrow.allocated = 0;
     escrow.deposit_count = 0;
     escrow.state = EscrowState::Open;
+    escrow.fee_claimed = false;
     escrow.bump = ctx.bumps.escrow;
 
     Ok(())

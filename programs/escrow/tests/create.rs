@@ -16,7 +16,8 @@ fn stores_the_terms() {
     assert_eq!(escrow.creator, s.creator.pubkey());
     assert_eq!(escrow.mint, s.mint);
     assert_eq!(escrow.referee, terms.referee.pubkey());
-    assert_eq!(escrow.fee_recipient, terms.fee_recipient);
+    assert_eq!(escrow.fee_recipient, terms.fee_recipient.pubkey());
+    assert!(!escrow.fee_claimed);
     assert_eq!(escrow.fee_bps, terms.fee_bps);
     assert_eq!(escrow.deposit_deadline, terms.deposit_deadline);
     assert_eq!(escrow.settle_deadline, terms.settle_deadline);

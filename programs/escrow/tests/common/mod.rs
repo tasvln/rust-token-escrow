@@ -3,6 +3,7 @@
 mod claim;
 mod create;
 mod deposit;
+mod fee;
 mod lock;
 mod payout;
 mod pool;
@@ -11,6 +12,7 @@ mod settle;
 pub use claim::*;
 pub use create::*;
 pub use deposit::*;
+pub use fee::*;
 pub use lock::*;
 pub use payout::*;
 pub use pool::*;

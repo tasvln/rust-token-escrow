@@ -46,7 +46,7 @@ pub fn setup() -> Setup {
 pub struct Terms {
     pub escrow_id: u64,
     pub referee: Keypair,
-    pub fee_recipient: Pubkey,
+    pub fee_recipient: Keypair,
     pub fee_bps: u16,
     pub deposit_deadline: i64,
     pub settle_deadline: i64,
@@ -57,7 +57,7 @@ impl Terms {
         Terms {
             escrow_id: 1,
             referee: Keypair::new(),
-            fee_recipient: Keypair::new().pubkey(),
+            fee_recipient: Keypair::new(),
             fee_bps: 250,
             deposit_deadline: NOW + DAY,
             settle_deadline: NOW + 7 * DAY,
@@ -106,7 +106,7 @@ pub fn create_escrow(s: &mut Setup, t: &Terms) -> TransactionResult {
         .args(escrow::instruction::Create {
             escrow_id: t.escrow_id,
             referee: t.referee.pubkey(),
-            fee_recipient: t.fee_recipient,
+            fee_recipient: t.fee_recipient.pubkey(),
             fee_bps: t.fee_bps,
             deposit_deadline: t.deposit_deadline,
             settle_deadline: t.settle_deadline,
