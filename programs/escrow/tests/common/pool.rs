@@ -17,21 +17,41 @@ pub fn max_payouts(pool: u64, fee_bps: u16) -> u64 {
     pool - pool * fee_bps as u64 / 10_000
 }
 
-// An escrow with POOL tokens in it, locked and ready for payouts.
-pub fn locked_pool(s: &mut Setup) -> Terms {
+// An escrow where USERS have deposited POOL tokens in total. Still Open.
+pub struct OpenPool {
+    pub terms: Terms,
+    pub depositors: Vec<Depositor>, // [user_one, user_two, ...]
+    pub amounts: Vec<u64>,          // amounts[i] is what depositors[i] put in
+}
+
+pub fn open_pool(s: &mut Setup) -> OpenPool {
     let terms = Terms::valid();
 
     create_escrow(s, &terms).assert_success();
 
-    let alice = new_depositor(s, USER_ONE_IN);
-    let bob = new_depositor(s, USER_TWO_IN);
+    let amounts = vec![USER_ONE_IN, USER_TWO_IN];
+    let mut depositors = Vec::new();
 
-    deposit(s, terms.escrow_id, &alice, USER_ONE_IN).assert_success();
-    deposit(s, terms.escrow_id, &bob, USER_TWO_IN).assert_success();
+    for &amount in &amounts {
+        let who = new_depositor(s, amount);
+        deposit(s, terms.escrow_id, &who, amount).assert_success();
+        depositors.push(who);
+    }
 
-    lock(s, terms.escrow_id, &terms.referee).assert_success();
+    OpenPool {
+        terms,
+        depositors,
+        amounts,
+    }
+}
 
-    terms
+// An escrow with POOL tokens in it, locked and ready for payouts.
+pub fn locked_pool(s: &mut Setup) -> Terms {
+    let pool = open_pool(s);
+
+    lock(s, pool.terms.escrow_id, &pool.terms.referee).assert_success();
+
+    pool.terms
 }
 
 // A recipient: a wallet with an empty token account, ready to receive a claim.
@@ -44,7 +64,6 @@ pub fn new_winner(s: &mut Setup) -> Depositor {
         .create_associated_token_account(&s.mint, &wallet)
         .unwrap();
 
-    // Depositor is just "a wallet plus a token account," so it works for winners too
     Depositor {
         wallet,
         token_account,
@@ -71,23 +90,29 @@ pub fn allocate(s: &mut Setup, terms: &Terms, amounts: &[u64]) -> Vec<Depositor>
     winners
 }
 
-// A pool that has gone all the way through settle: payouts exist, claims are open.
+// A pool that has gone all the way through settle:
+// payouts exist, claims are open.
 pub struct SettledPool {
     pub terms: Terms,
+    pub depositors: Vec<Depositor>,
     pub winners: Vec<Depositor>,
     pub amounts: Vec<u64>, // amounts[i] is what winners[i] is owed
 }
 
 pub fn settled_pool(s: &mut Setup) -> SettledPool {
-    let terms = locked_pool(s);
-    let max = max_payouts(POOL, terms.fee_bps);
-    let amounts = vec![max / 2, max - max / 2];
-    let winners = allocate(s, &terms, &amounts);
+    let pool = open_pool(s);
 
-    settle(s, terms.escrow_id, &terms.referee).assert_success();
+    lock(s, pool.terms.escrow_id, &pool.terms.referee).assert_success();
+
+    let max = max_payouts(POOL, pool.terms.fee_bps);
+    let amounts = vec![max / 2, max - max / 2];
+    let winners = allocate(s, &pool.terms, &amounts);
+
+    settle(s, pool.terms.escrow_id, &pool.terms.referee).assert_success();
 
     SettledPool {
-        terms,
+        terms: pool.terms,
+        depositors: pool.depositors,
         winners,
         amounts,
     }

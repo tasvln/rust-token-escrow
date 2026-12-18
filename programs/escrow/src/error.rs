@@ -30,8 +30,12 @@ pub enum EscrowError {
     PayoutsExceedPool,
     #[msg("ERROR: Every token must be allocated before settling")]
     PayoutsIncomplete,
-    #[msg("Escrow has not been settled yet")]
+    #[msg("ERROR: Escrow has not been settled yet")]
     NotSettled,
-    #[msg("The fee has already been claimed")]
+    #[msg("ERROR: The fee has already been claimed")]
     FeeAlreadyClaimed,
+    #[msg("ERROR: Refunds are not open yet")]
+    RefundsNotOpen,
+    #[msg("ERROR: Escrow is already settled")]
+    AlreadySettled,
 }

@@ -4,6 +4,26 @@ use crate::constants::{ESCROW_SEED, PAYOUT_SEED};
 use crate::error::EscrowError;
 use crate::state::{Escrow, EscrowState, PayoutRecord};
 
+// "TO-DO": close_payout
+// If the referee set some payouts but never settled, those PayoutRecord IOUs
+// stay behind after the refunds. They hold a small amount of rent (about 0.0015 SOL each)
+// that nobody can recover, because claim requires Settled. It's harmless to depositors and
+// costs the referee a tiny amount. -> background rent (weird but after MVP fix for referee)
+
+// Suppose the referee sets up some payouts and then vanishes before calling settle:
+// set_payout × 3        → three IOUs exist, three lots of rent locked
+// (referee disappears)
+// settle_deadline passes → refunds open, depositors get their tokens back
+
+// That all works. But the three IOUs are still sitting there. The only instruction that closes an IOU is claim, and claim requires the escrow to be Settled. This escrow is now Refundable forever, so those IOUs can never be claimed and never be closed. Their rent stays locked.
+
+// How much it matters
+// Depositors: no effect. They got every token back.
+// Winners: no effect. Those IOUs can't be claimed anyway, which is correct, since the escrow never settled.
+// Referee: loses about 0.0015 SOL per payout they had set, so a few cents of SOL in total at most, and only when the referee failed to do their job.
+
+// So it's clutter plus a tiny, locked deposit, with no security or money-safety issue.
+
 // Referee calls set_payout(winner, 500)
 //   → creates a PayoutRecord at ["payout", escrow, winner]   (the IOU)
 //   → escrow.allocated += 500                                 (running total of promises)
