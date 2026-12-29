@@ -91,3 +91,42 @@ pub fn handle_set_payout(ctx: Context<SetPayout>, recipient: Pubkey, amount: u64
 
     Ok(())
 }
+
+#[derive(Accounts)]
+pub struct ClearPayout<'info> {
+    #[account(mut)]
+    pub referee: Signer<'info>,
+
+    #[account(
+        mut,
+        seeds = [ESCROW_SEED, escrow.creator.as_ref(), &escrow.escrow_id.to_le_bytes()],
+        bump = escrow.bump,
+        has_one = referee @ EscrowError::NotReferee,
+    )]
+    pub escrow: Account<'info, Escrow>,
+
+    #[account(
+        mut,
+        close = referee,
+        seeds = [PAYOUT_SEED, escrow.key().as_ref(), payout.recipient.as_ref()],
+        bump = payout.bump,
+    )]
+    pub payout: Account<'info, PayoutRecord>,
+}
+
+pub fn handle_clear_payout(ctx: Context<ClearPayout>) -> Result<()> {
+    let escrow = &mut ctx.accounts.escrow;
+
+    require!(escrow.state == EscrowState::Locked, EscrowError::NotLocked);
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now < escrow.settle_deadline,
+        EscrowError::SettleWindowClosed
+    );
+
+    escrow.allocated = escrow
+        .allocated
+        .checked_sub(ctx.accounts.payout.amount)
+        .ok_or(EscrowError::Overflow)?;
+    Ok(())
+}

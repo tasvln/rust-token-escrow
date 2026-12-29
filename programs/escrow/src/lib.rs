@@ -51,6 +51,11 @@ pub mod escrow {
         instructions::payout::handle_set_payout(ctx, recipient, amount)
     }
 
+    // clear payout
+    pub fn clear_payout(ctx: Context<ClearPayout>) -> Result<()> {
+        instructions::payout::handle_clear_payout(ctx)
+    }
+
     // settle
     pub fn settle(ctx: Context<Settle>) -> Result<()> {
         instructions::settle::handle_settle(ctx)

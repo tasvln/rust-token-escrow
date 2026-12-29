@@ -1,5 +1,5 @@
 mod common;
-use anchor_litesvm::{Keypair, Signer};
+use anchor_litesvm::{AssertionHelpers, Keypair, Signer};
 use common::*;
 use escrow::{Escrow, PayoutRecord};
 
@@ -134,4 +134,96 @@ fn recipient_cannot_be_paid_twice() {
 
     set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 100).assert_success();
     set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 100).assert_failure();
+}
+
+// clear payout tests
+#[test]
+fn free_money_promised_after_clearing_payout() {
+    let mut s = setup();
+    let terms = locked_pool(&mut s);
+    let max = max_payouts(POOL, terms.fee_bps);
+    let wrong = Keypair::new().pubkey();
+
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &wrong, max).assert_success();
+
+    clear_payout(&mut s, terms.escrow_id, &terms.referee, &wrong).assert_success();
+
+    let escrow_pda = escrow_address(&s, terms.escrow_id);
+    let escrow: Escrow = s.ctx.get_account(&escrow_pda).unwrap();
+    assert_eq!(escrow.allocated, 0);
+    s.ctx
+        .svm
+        .assert_account_closed(&payout_address(&s, &escrow_pda, &wrong));
+
+    // the full amount can now go to the right person
+    let right = Keypair::new().pubkey();
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &right, max).assert_success();
+}
+
+#[test]
+fn pay_cleared_recipient_again_with_right_amount() {
+    let mut s = setup();
+    let terms = locked_pool(&mut s);
+    let winner = Keypair::new().pubkey();
+
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 500).assert_success();
+    clear_payout(&mut s, terms.escrow_id, &terms.referee, &winner).assert_success();
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 300).assert_success();
+
+    let escrow_pda = escrow_address(&s, terms.escrow_id);
+    let record: PayoutRecord = s
+        .ctx
+        .get_account(&payout_address(&s, &escrow_pda, &winner))
+        .unwrap();
+
+    assert_eq!(record.amount, 300);
+}
+
+#[test]
+fn only_the_referee_can_clear_payouts() {
+    let mut s = setup();
+    let terms = locked_pool(&mut s);
+    let winner = Keypair::new().pubkey();
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 500).assert_success();
+
+    let stranger = Keypair::new();
+    clear_payout(&mut s, terms.escrow_id, &stranger, &winner).assert_anchor_error("NotReferee");
+}
+
+#[test]
+fn payouts_cannot_be_cleared_after_settle() {
+    let mut s = setup();
+    let p = settled_pool(&mut s);
+    let winner = &p.winners[0];
+
+    clear_payout(
+        &mut s,
+        p.terms.escrow_id,
+        &p.terms.referee,
+        &winner.wallet.pubkey(),
+    )
+    .assert_anchor_error("NotLocked");
+}
+
+#[test]
+fn reject_clear_payout_once_settle_deadline_arrives() {
+    let mut s = setup();
+    let terms = locked_pool(&mut s);
+    let winner = Keypair::new().pubkey();
+
+    set_payout(&mut s, terms.escrow_id, &terms.referee, &winner, 500).assert_success();
+
+    warp_to(&mut s, terms.settle_deadline);
+
+    clear_payout(&mut s, terms.escrow_id, &terms.referee, &winner)
+        .assert_anchor_error("SettleWindowClosed");
+}
+
+#[test]
+fn clearing_a_payout_that_does_not_exist_fails() {
+    let mut s = setup();
+    let terms = locked_pool(&mut s);
+    let nobody = Keypair::new().pubkey();
+
+    clear_payout(&mut s, terms.escrow_id, &terms.referee, &nobody).assert_failure();
 }

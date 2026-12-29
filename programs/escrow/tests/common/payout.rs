@@ -43,3 +43,29 @@ pub fn set_payout(
 
     s.ctx.execute_instruction(ix, &[signer]).unwrap()
 }
+
+pub fn clear_payout(
+    s: &mut Setup,
+    escrow_id: u64,
+    signer: &Keypair,
+    recipient: &Pubkey,
+) -> TransactionResult {
+    fund(s, &signer.pubkey(), 1_000_000_000);
+
+    let escrow = escrow_address(s, escrow_id);
+    let payout = payout_address(s, &escrow, recipient);
+
+    let ix = s
+        .ctx
+        .program()
+        .accounts(escrow::accounts::ClearPayout {
+            referee: signer.pubkey(),
+            escrow,
+            payout,
+        })
+        .args(escrow::instruction::ClearPayout {})
+        .instruction()
+        .unwrap();
+
+    s.ctx.execute_instruction(ix, &[signer]).unwrap()
+}
