@@ -3,7 +3,7 @@ use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
 use crate::constants::{ESCROW_SEED, MAX_DURATION_SECS, MAX_FEE_BPS, VAULT_SEED};
 use crate::error::EscrowError;
-use crate::state::{Escrow, EscrowState};
+use crate::state::{Escrow, EscrowMode, EscrowState};
 
 // create struct -> data created or params created
 #[derive(Accounts)]
@@ -47,6 +47,7 @@ pub fn handle_create(
     fee_bps: u16,
     deposit_deadline: i64,
     settle_deadline: i64,
+    mode: EscrowMode,
 ) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     require!(deposit_deadline > now, EscrowError::DeadlineNotInFuture);
@@ -79,6 +80,8 @@ pub fn handle_create(
     escrow.state = EscrowState::Open;
     escrow.fee_claimed = false;
     escrow.bump = ctx.bumps.escrow;
+    escrow.mode = mode;
+    escrow.spent_total = 0;
 
     Ok(())
 }

@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::ESCROW_SEED;
 use crate::error::EscrowError;
-use crate::state::{Escrow, EscrowState};
+use crate::state::{Escrow, EscrowMode, EscrowState};
 
 #[derive(Accounts)]
 pub struct Lock<'info> {
@@ -28,6 +28,11 @@ pub fn handle_lock(ctx: Context<Lock>) -> Result<()> {
         now < escrow.settle_deadline,
         EscrowError::SettleWindowClosed
     );
+
+    // Pool mode: every deposit is spent into the prize pool the moment the escrow locks.
+    if escrow.mode == EscrowMode::Pool {
+        escrow.spent_total = escrow.total_deposited;
+    }
 
     escrow.state = EscrowState::Locked;
 

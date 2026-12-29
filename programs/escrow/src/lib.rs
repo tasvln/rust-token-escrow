@@ -24,6 +24,7 @@ pub mod escrow {
         fee_bps: u16,
         deposit_deadline: i64,
         settle_deadline: i64,
+        mode: EscrowMode,
     ) -> Result<()> {
         instructions::create::handle_create(
             ctx,
@@ -33,6 +34,7 @@ pub mod escrow {
             fee_bps,
             deposit_deadline,
             settle_deadline,
+            mode,
         )
     }
 

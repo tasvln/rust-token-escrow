@@ -2,7 +2,7 @@ pub mod common;
 
 use anchor_litesvm::{AssertionHelpers, Signer};
 use common::*;
-use escrow::{Escrow, EscrowState, MAX_DURATION_SECS, MAX_FEE_BPS};
+use escrow::{Escrow, EscrowMode, EscrowState, MAX_DURATION_SECS, MAX_FEE_BPS};
 
 #[test]
 fn stores_the_terms() {
@@ -23,6 +23,8 @@ fn stores_the_terms() {
     assert_eq!(escrow.settle_deadline, terms.settle_deadline);
     assert_eq!(escrow.total_deposited, 0);
     assert!(escrow.state == EscrowState::Open);
+    assert!(escrow.mode == EscrowMode::Pool);
+    assert_eq!(escrow.spent_total, 0);
 
     let vault = vault_address(&s, &escrow_pda);
     s.ctx.svm.assert_token_balance(&vault, 0);

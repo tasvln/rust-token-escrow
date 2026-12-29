@@ -25,19 +25,19 @@ pub struct OpenPool {
 }
 
 pub fn open_pool(s: &mut Setup) -> OpenPool {
-    let terms = Terms::valid();
+    open_pool_with(s, Terms::valid())
+}
 
+pub fn open_pool_with(s: &mut Setup, terms: Terms) -> OpenPool {
     create_escrow(s, &terms).assert_success();
 
     let amounts = vec![USER_ONE_IN, USER_TWO_IN];
     let mut depositors = Vec::new();
-
     for &amount in &amounts {
         let who = new_depositor(s, amount);
         deposit(s, terms.escrow_id, &who, amount).assert_success();
         depositors.push(who);
     }
-
     OpenPool {
         terms,
         depositors,
@@ -47,10 +47,12 @@ pub fn open_pool(s: &mut Setup) -> OpenPool {
 
 // An escrow with POOL tokens in it, locked and ready for payouts.
 pub fn locked_pool(s: &mut Setup) -> Terms {
-    let pool = open_pool(s);
+    locked_pool_with(s, Terms::valid())
+}
 
+pub fn locked_pool_with(s: &mut Setup, terms: Terms) -> Terms {
+    let pool = open_pool_with(s, terms);
     lock(s, pool.terms.escrow_id, &pool.terms.referee).assert_success();
-
     pool.terms
 }
 

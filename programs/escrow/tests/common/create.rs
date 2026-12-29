@@ -4,7 +4,7 @@ use anchor_lang::system_program;
 use anchor_litesvm::{
     AnchorContext, AnchorLiteSVM, AssertionHelpers, Keypair, Pubkey, Signer, TestHelpers,
 };
-use escrow::{Escrow, EscrowState, ESCROW_SEED, MAX_FEE_BPS, VAULT_SEED};
+use escrow::{Escrow, EscrowMode, EscrowState, ESCROW_SEED, MAX_FEE_BPS, VAULT_SEED};
 use litesvm_utils::TransactionResult;
 
 // The fake network's "current time" at the start of every test (Jan 2027).
@@ -50,6 +50,7 @@ pub struct Terms {
     pub fee_bps: u16,
     pub deposit_deadline: i64,
     pub settle_deadline: i64,
+    pub mode: EscrowMode,
 }
 
 impl Terms {
@@ -61,6 +62,7 @@ impl Terms {
             fee_bps: 250,
             deposit_deadline: NOW + DAY,
             settle_deadline: NOW + 7 * DAY,
+            mode: EscrowMode::Pool,
         }
     }
 }
@@ -110,6 +112,7 @@ pub fn create_escrow(s: &mut Setup, t: &Terms) -> TransactionResult {
             fee_bps: t.fee_bps,
             deposit_deadline: t.deposit_deadline,
             settle_deadline: t.settle_deadline,
+            mode: t.mode,
         })
         .instruction()
         .unwrap();
